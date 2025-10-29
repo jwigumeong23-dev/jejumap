@@ -6,32 +6,103 @@
   <style>
     #map {
       width: 100%;
-      height: 90vh;
+      height: 60vh;
+    }
+    #data-display {
+      margin: 20px;
+      padding: 15px;
+      background-color: #f5f5f5;
+      border-radius: 8px;
+    }
+    .location-item {
+      margin: 10px 0;
+      padding: 10px;
+      background-color: white;
+      border-left: 4px solid #4CAF50;
+      border-radius: 4px;
+    }
+    .korean-text {
+      color: #2196F3;
+      font-weight: bold;
+    }
+    .numbers {
+      color: #FF5722;
+      font-weight: bold;
     }
   </style>
 </head>
 <body>
   <h2>제주 고산리 마커 지도</h2>
+  <div id="data-display"></div>
   <div id="map"></div>
 
   <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpClientId=7xuv2rnvcm"></script>
   <script>
+    // 한글과 숫자를 분리하는 함수
+    function splitKoreanAndNumbers(text) {
+      // 숫자를 추출
+      const numbers = text.match(/\d+/g) || [];
+      // 한글과 기타 문자를 추출 (숫자 제외)
+      const korean = text.replace(/\d+/g, '').trim();
+
+      return {
+        korean: korean,
+        numbers: numbers.map(n => parseInt(n)),
+        original: text
+      };
+    }
+
     function initMap() {
       const map = new naver.maps.Map('map', {
         center: new naver.maps.LatLng(33.2931, 126.1628), // 중심 좌표
         zoom: 12
       });
 
-      const locations = [
+      // 원본 데이터
+      const rawLocations = [
         ["고산리 1번 위치", 126.1628, 33.2931],
         ["고산리 2번 위치", 126.1650, 33.2950]
       ];
 
+      // 한글과 숫자를 분리한 데이터 구조
+      const locations = rawLocations.map(loc => {
+        const separated = splitKoreanAndNumbers(loc[0]);
+        return {
+          koreanText: separated.korean,      // "고산리 번 위치"
+          numbers: separated.numbers,         // [1] 또는 [2]
+          originalLabel: separated.original,  // "고산리 1번 위치"
+          longitude: loc[1],
+          latitude: loc[2]
+        };
+      });
+
+      // 분리된 데이터 콘솔에 출력
+      console.log('분리된 데이터:', locations);
+
+      // 분리된 데이터를 화면에 표시
+      const displayDiv = document.getElementById('data-display');
+      let html = '<h3>📊 분리된 한글과 숫자 데이터</h3>';
+
+      locations.forEach((loc, index) => {
+        html += `
+          <div class="location-item">
+            <strong>위치 ${index + 1}</strong><br>
+            원본: "${loc.originalLabel}"<br>
+            한글: <span class="korean-text">"${loc.koreanText}"</span><br>
+            숫자: <span class="numbers">[${loc.numbers.join(', ')}]</span><br>
+            좌표: (${loc.latitude}, ${loc.longitude})
+          </div>
+        `;
+      });
+
+      displayDiv.innerHTML = html;
+
+      // 마커 생성
       locations.forEach(loc => {
         new naver.maps.Marker({
-          position: new naver.maps.LatLng(loc[2], loc[1]),
+          position: new naver.maps.LatLng(loc.latitude, loc.longitude),
           map: map,
-          title: loc[0]
+          title: `${loc.koreanText} (번호: ${loc.numbers.join(', ')})`
         });
       });
     }
